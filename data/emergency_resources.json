@@ -1,0 +1,70 @@
+{
+  "country": "India",
+  "note": "Verified national emergency and women's support helplines in India. Always call 112 in immediate physical danger.",
+  "resources": [
+    {
+      "id": "emergency-112",
+      "name": "Emergency Response Support System (ERSS)",
+      "number": "112",
+      "availability": "24x7",
+      "category": "emergency",
+      "description": "All-in-one national emergency number for police, fire, and ambulance across India."
+    },
+    {
+      "id": "women-helpline-181",
+      "name": "Women Helpline (All India)",
+      "number": "181",
+      "availability": "24x7",
+      "category": "women_safety",
+      "description": "Immediate and emergency response for women affected by violence in public or private spaces, connected with One Stop Centres."
+    },
+    {
+      "id": "police-100",
+      "name": "Police Control Room",
+      "number": "100",
+      "availability": "24x7",
+      "category": "police",
+      "description": "Direct police emergency helpline (integrated with 112 in most states)."
+    },
+    {
+      "id": "ncw-helpline",
+      "name": "National Commission for Women (NCW) Helpline",
+      "number": "7827170170",
+      "availability": "24x7",
+      "category": "legal_support",
+      "description": "Support for women facing domestic violence, harassment, or rights violations. Portal: https://ncw.nic.in"
+    },
+    {
+      "id": "cyber-crime-1930",
+      "name": "National Cyber Crime Helpline",
+      "number": "1930",
+      "availability": "24x7",
+      "category": "cyber_safety",
+      "description": "Report online harassment, cyberstalking, morphing, or financial fraud. Portal: https://cybercrime.gov.in"
+    },
+    {
+      "id": "childline-1098",
+      "name": "Childline India",
+      "number": "1098",
+      "availability": "24x7",
+      "category": "child_safety",
+      "description": "Emergency outreach service for children and minors in distress."
+    },
+    {
+      "id": "nalsa-15100",
+      "name": "NALSA Free Legal Aid Helpline",
+      "number": "15100",
+      "availability": "24x7",
+      "category": "legal_aid",
+      "description": "Free legal services and guidance under the Legal Services Authorities Act."
+    },
+    {
+      "id": "tele-manas-14416",
+      "name": "Tele-MANAS Mental Health Support",
+      "number": "14416",
+      "availability": "24x7",
+      "category": "mental_health",
+      "description": "Free confidential mental health counseling service by the Ministry of Health & Family Welfare."
+    }
+  ]
+}
