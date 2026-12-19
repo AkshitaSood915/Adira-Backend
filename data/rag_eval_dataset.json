@@ -1,0 +1,42 @@
+[
+  {
+    "id": "const-art-14",
+    "query": "What does Article 14 of the Indian Constitution guarantee?",
+    "expectedKeywords": ["equality", "equal protection", "article 14"]
+  },
+  {
+    "id": "const-art-15",
+    "query": "Can the state make special provisions for women and children under Article 15?",
+    "expectedKeywords": ["article 15", "special provision", "women", "children"]
+  },
+  {
+    "id": "const-art-21",
+    "query": "What is the Right to Life and Personal Liberty?",
+    "expectedKeywords": ["article 21", "life", "personal liberty"]
+  },
+  {
+    "id": "legal-aid-39a",
+    "query": "What is Article 39A free legal aid?",
+    "expectedKeywords": ["39a", "equal justice", "free legal aid"]
+  },
+  {
+    "id": "ncw-functions",
+    "query": "When was the National Commission for Women established and what are its functions?",
+    "expectedKeywords": ["national commission for women", "1992", "functions"]
+  },
+  {
+    "id": "dv-protection-officer",
+    "query": "What are the duties of a Protection Officer in domestic violence cases?",
+    "expectedKeywords": ["protection officer", "domestic incident report", "section 9"]
+  },
+  {
+    "id": "dv-magistrate",
+    "query": "How can an aggrieved person apply to a Magistrate for relief under the Domestic Violence Act?",
+    "expectedKeywords": ["magistrate", "section 12", "aggrieved person", "reliefs"]
+  },
+  {
+    "id": "traffic-art-23",
+    "query": "Which constitutional article prohibits human trafficking and forced labour?",
+    "expectedKeywords": ["article 23", "traffic", "forced labour"]
+  }
+]

@@ -1,0 +1,53 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // User profiles: readable and writable only by the owner
+    match /users/{userId} {
+      allow read, create, update, delete: if isOwner(userId);
+    }
+
+    // Conversations: scoped to ownerUid
+    match /conversations/{conversationId} {
+      allow read, update, delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+
+      // Messages subcollection inherits ownership check
+      match /messages/{messageId} {
+        allow read, create, delete: if isSignedIn() &&
+          get(/databases/$(database)/documents/conversations/$(conversationId)).data.userId == request.auth.uid;
+      }
+    }
+
+    // Feedback: users can create and read their own feedback
+    match /feedback/{feedbackId} {
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow read, delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // Knowledge documents metadata: read-only for authenticated clients, writes server-only via Admin SDK
+    match /knowledge_documents/{docId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // Subscriptions & payments: read-only for owner, written exclusively by backend Stripe webhooks (Admin SDK)
+    match /subscriptions/{userId} {
+      allow read: if isOwner(userId);
+      allow write: if false;
+    }
+
+    match /payments/{paymentId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow write: if false;
+    }
+  }
+}
