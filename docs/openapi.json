@@ -1,0 +1,215 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Adira Gemini Backend API",
+    "version": "2.0.0",
+    "description": "JavaScript/Node.js backend for Adira — an AI-powered RAG chatbot for women's safety in India using Google Gemini (@google/genai), hybrid BM25 + semantic retrieval (Qdrant/local), conversation memory, Firebase Auth, Firestore, Redis caching, and Stripe subscriptions."
+  },
+  "servers": [
+    { "url": "http://localhost:5000", "description": "Local development server" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "Firebase ID Token"
+      }
+    },
+    "schemas": {
+      "ChatRequest": {
+        "type": "object",
+        "required": ["query"],
+        "properties": {
+          "query": { "type": "string", "example": "What are my rights under Article 15 of the Constitution?" },
+          "conversationId": { "type": "string", "example": "conv_1234567890abcdef" },
+          "createConversation": { "type": "boolean", "example": false }
+        }
+      },
+      "ChatResponse": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean" },
+          "message": { "type": "string" },
+          "RESULT": { "type": "string" },
+          "conversationId": { "type": "string", "nullable": true },
+          "sources": { "type": "array", "items": { "type": "object" } },
+          "safety": { "type": "object" },
+          "meta": { "type": "object" }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Liveness check",
+        "tags": ["Health"],
+        "responses": { "200": { "description": "Server is alive" } }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "summary": "Readiness & service mode status",
+        "tags": ["Health"],
+        "responses": { "200": { "description": "Service status report" } }
+      }
+    },
+    "/health/cache": {
+      "get": {
+        "summary": "Redis/memory cache statistics",
+        "tags": ["Health"],
+        "responses": { "200": { "description": "Hit/miss stats" } }
+      }
+    },
+    "/api/chat": {
+      "post": {
+        "summary": "Send a message to Adira (Gemini + Hybrid RAG)",
+        "tags": ["Chat"],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ChatRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Grounded AI response with sources",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ChatResponse" } } }
+          },
+          "400": { "description": "Validation error" }
+        }
+      }
+    },
+    "/api/chat/stream": {
+      "post": {
+        "summary": "Stream a Gemini response using Server-Sent Events (SSE)",
+        "tags": ["Chat"],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ChatRequest" } } }
+        },
+        "responses": { "200": { "description": "text/event-stream with meta, token, and done events" } }
+      }
+    },
+    "/api/chat/resources/emergency": {
+      "get": {
+        "summary": "Get verified Indian women's safety helplines",
+        "tags": ["Chat"],
+        "responses": { "200": { "description": "Emergency resource directory" } }
+      }
+    },
+    "/api/rag/status": {
+      "get": {
+        "summary": "RAG index and vector store status",
+        "tags": ["RAG"],
+        "responses": { "200": { "description": "RAG status" } }
+      }
+    },
+    "/api/rag/search": {
+      "get": {
+        "summary": "Query the hybrid RAG pipeline directly",
+        "tags": ["RAG"],
+        "parameters": [
+          { "name": "q", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "topK", "in": "query", "schema": { "type": "integer", "default": 5 } }
+        ],
+        "responses": { "200": { "description": "Retrieved passages" } }
+      }
+    },
+    "/api/conversations": {
+      "get": {
+        "summary": "List authenticated user conversations (paginated)",
+        "tags": ["Conversations"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Conversation list" } }
+      },
+      "post": {
+        "summary": "Create a new conversation",
+        "tags": ["Conversations"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "201": { "description": "Conversation created" } }
+      }
+    },
+    "/api/conversations/{id}": {
+      "get": {
+        "summary": "Get conversation and messages",
+        "tags": ["Conversations"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Conversation details" } }
+      },
+      "patch": {
+        "summary": "Rename a conversation",
+        "tags": ["Conversations"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Updated conversation" } }
+      },
+      "delete": {
+        "summary": "Delete a conversation and all its messages",
+        "tags": ["Conversations"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Deleted" } }
+      }
+    },
+    "/api/conversations/{id}/feedback": {
+      "post": {
+        "summary": "Submit thumbs up/down feedback on an assistant message",
+        "tags": ["Conversations"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "201": { "description": "Feedback saved" } }
+      }
+    },
+    "/api/users/me": {
+      "get": {
+        "summary": "Get current user profile & subscription",
+        "tags": ["Users"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Profile" } }
+      },
+      "patch": {
+        "summary": "Update current user profile",
+        "tags": ["Users"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Updated profile" } }
+      },
+      "delete": {
+        "summary": "Delete current user profile and conversations (data retention)",
+        "tags": ["Users"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Deleted" } }
+      }
+    },
+    "/api/subscriptions/plans": {
+      "get": {
+        "summary": "List available subscription tiers",
+        "tags": ["Subscriptions"],
+        "responses": { "200": { "description": "Plans" } }
+      }
+    },
+    "/api/subscriptions/checkout": {
+      "post": {
+        "summary": "Create a Stripe checkout session",
+        "tags": ["Subscriptions"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "201": { "description": "Checkout URL" } }
+      }
+    },
+    "/api/subscriptions/cancel": {
+      "post": {
+        "summary": "Cancel active subscription at period end",
+        "tags": ["Subscriptions"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Subscription updated" } }
+      }
+    },
+    "/api/subscriptions/webhook": {
+      "post": {
+        "summary": "Stripe webhook receiver (signature verified)",
+        "tags": ["Subscriptions"],
+        "responses": { "200": { "description": "Event received" } }
+      }
+    }
+  }
+}

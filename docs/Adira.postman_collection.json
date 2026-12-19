@@ -1,0 +1,56 @@
+{
+  "info": {
+    "name": "Adira Gemini Backend",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "token", "value": "" },
+    { "key": "conversationId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health - Readiness",
+      "request": { "method": "GET", "url": "{{baseUrl}}/health/ready" }
+    },
+    {
+      "name": "Chat - Ask Question",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"query\": \"What is the National Commission for Women?\"\n}"
+        },
+        "url": "{{baseUrl}}/api/chat"
+      }
+    },
+    {
+      "name": "Chat - Emergency Resources",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/chat/resources/emergency" }
+    },
+    {
+      "name": "RAG - Search",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/rag/search?q=Article%2015%20women&topK=3"
+      }
+    },
+    {
+      "name": "Conversations - Create",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"title\": \"Rights inquiry\"\n}" },
+        "url": "{{baseUrl}}/api/conversations"
+      }
+    },
+    {
+      "name": "Subscriptions - Plans",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/subscriptions/plans" }
+    }
+  ]
+}
