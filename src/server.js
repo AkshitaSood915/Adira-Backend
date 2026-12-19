@@ -1,35 +1,39 @@
-import "dotenv/config";
-import express from "express";
-import cors from "cors";
-import { retrieve } from "./rag/knowledgeBase.js";
-import { generateAnswer } from "./services/openai.js";
+import { env } from "./config/env.js";
+import { initFirebase } from "./config/firebase.js";
+import { closeRedis, initRedis } from "./config/redis.js";
+import { initQdrant } from "./config/qdrant.js";
+import { ragService } from "./services/rag/ragService.js";
+import { logger } from "./utils/logger.js";
+import { createApp } from "./app.js";
 
-const app = express();
-const allowed = (process.env.CLIENT_ORIGIN || "http://localhost:3000").split(",").map(x => x.trim());
-app.use(cors({ origin: allowed.includes("*") ? true : allowed }));
-app.use(express.json({ limit: "1mb" }));
+async function bootstrap() {
+  await Promise.all([initFirebase(), initRedis(), initQdrant()]);
+  ragService.init();
 
-app.get("/", (_req, res) => res.json({ message: "Adira Node.js backend is running", runtime: "nodejs" }));
-app.get("/health", (_req, res) => res.json({ ok: true }));
+  const app = createApp();
+  const server = app.listen(env.PORT, () => {
+    logger.info("Adira Gemini backend listening", {
+      url: `http://localhost:${env.PORT}`,
+      docs: `http://localhost:${env.PORT}/api/docs`,
+      geminiConfigured: Boolean(env.GEMINI_API_KEY),
+      env: env.NODE_ENV,
+    });
+  });
 
-app.post(["/", "/api/chat"], async (req, res) => {
-  try {
-    const query = String(req.body?.query ?? req.body?.QUERY ?? "").trim();
-    if (!query) return res.status(400).json({ error: 'No "query" found in request body' });
+  const shutdown = async (signal) => {
+    logger.info("Graceful shutdown initiated", { signal });
+    server.close(async () => {
+      await closeRedis();
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 10000).unref?.();
+  };
 
-    const lower = query.toLowerCase();
-    const fixed = lower === "bye" ? "Good Bye" :
-      ["thank you","thankyou","thanks"].includes(lower) ? "You're welcome" :
-      ["hello","hi","namaste","satsriyakal"].includes(lower) ? "Namaste! How can I help you?" : null;
+  process.on("SIGINT", () => shutdown("SIGINT"));
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+}
 
-    const passages = fixed ? [] : retrieve(query, 5);
-    const message = fixed || await generateAnswer(query, passages);
-    res.json({ message, RESULT: message, sources: passages.map(p => ({ score: Number(p.score.toFixed(4)), text: p.text })) });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: "Unable to process the request." });
-  }
+bootstrap().catch((error) => {
+  logger.error("Failed to start Adira backend", { error });
+  process.exit(1);
 });
-
-const port = Number(process.env.PORT || 5000);
-app.listen(port, () => console.log(`Adira backend running on http://localhost:${port}`));
