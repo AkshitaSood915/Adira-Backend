@@ -18,8 +18,8 @@ function parseServiceAccount() {
 
   if (env.FIREBASE_PROJECT_ID && env.FIREBASE_CLIENT_EMAIL && env.FIREBASE_PRIVATE_KEY) {
     return {
-      projectId: env.FIREBASE_PROJECT_ID,
-      clientEmail: env.FIREBASE_CLIENT_EMAIL,
+      projectId: env.FIREBASE_PROJECT_ID.trim(),
+      clientEmail: env.FIREBASE_CLIENT_EMAIL.trim(),
       privateKey: env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n"),
     };
   }
@@ -40,19 +40,23 @@ export async function initFirebase() {
   }
 
   try {
-    const adminMod = await import("firebase-admin");
-    const admin = adminMod.default || adminMod;
+    const [{ cert, getApp, getApps, initializeApp }, { getAuth }, { getFirestore: getAdminFirestore }] =
+      await Promise.all([
+        import("firebase-admin/app"),
+        import("firebase-admin/auth"),
+        import("firebase-admin/firestore"),
+      ]);
 
-    if (!admin.apps.length) {
-      firebaseApp = admin.initializeApp({
-        credential: admin.credential.cert(serviceAccount),
+    if (getApps().length === 0) {
+      firebaseApp = initializeApp({
+        credential: cert(serviceAccount),
       });
     } else {
-      firebaseApp = admin.app();
+      firebaseApp = getApp();
     }
 
-    firebaseAuth = admin.auth(firebaseApp);
-    firestoreDb = admin.firestore(firebaseApp);
+    firebaseAuth = getAuth(firebaseApp);
+    firestoreDb = getAdminFirestore(firebaseApp);
     logger.info("Firebase Admin SDK initialized", { projectId: serviceAccount.projectId });
     return { app: firebaseApp, auth: firebaseAuth, db: firestoreDb, mode: "firebase" };
   } catch (error) {
